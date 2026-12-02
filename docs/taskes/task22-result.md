@@ -1,0 +1,22 @@
+# Task 22 — Result
+- Branch / PR: `task/22-article-share` (PR link in the final message). Not deployed, as you asked.
+- Commit: `task22: share buttons on articles`
+- Status: done
+- Files changed: `src/components/public/ShareButtons.astro` (new), `src/components/public/SocialIcon.astro` (`whatsapp`, `email`, `link`, `share`), `src/pages/blog/[slug].astro`, `src/styles/global.css`
+- Commands run and outcome: `npx astro check` ✅ (0 errors), `npm run build` ✅, `npm run seo:check` ✅ (all checks passed)
+- How to verify: open any article. A compact icon row sits under the author box; the full box "شارك المقال" sits right after the article text, before "مقالات ذات صلة".
+- What was built:
+  - WhatsApp first, then Facebook, X, Telegram, LinkedIn, email; then "نسخ الرابط" and "مشاركة…" (both hidden until the script reveals them). Social links open in a new tab with `rel="noopener noreferrer"`; the mail link opens the mail app. No third-party scripts or pixels.
+  - Every link value goes through `encodeURIComponent`; the URL is the absolute canonical one built from `site.url`.
+  - Copy uses `navigator.clipboard.writeText`, with a hidden-input `execCommand("copy")` fallback; the toast "تم نسخ الرابط ✓" lasts 2s in an `aria-live="polite"` line.
+- Tested (dev server, owner's Supabase data):
+  - the page has both share blocks; all 6 links have the right hosts, `target="_blank"` and `rel="noopener noreferrer"` (not on the mail link); decoded, the WhatsApp text is "title + URL", X has `text=` and `&url=`, the mail has `subject=` and `body=` (summary, two line breaks, URL)
+  - copy writes exactly `https://example.com/blog/family-nutrition` (checked with a stubbed clipboard) and the toast shows then clears after about 2s
+  - "مشاركة…" is hidden when `navigator.share` is missing (this browser pane), and shown when it exists (tested in a same-origin frame with a stubbed `navigator.share`): it is called with the title, the summary and the URL
+  - 375px: no horizontal scroll; buttons 44px; the compact row wraps onto a second line (7 icons are wider than the 343px content) and is centred on mobile
+  - OG tags on the article: `og:title`, `og:description`, `og:url`, `og:type=article` and an absolute `og:image` (`https://example.com/img/lab.webp`) are all present, so nothing needed fixing
+- Not tested: actually opening each external share screen (Facebook, X, Telegram, LinkedIn: I only checked the link addresses), the real mail app, and a real phone share sheet.
+- Notes for planner:
+  - The dev server was slow at times because every page makes several Supabase requests; one early request timed out and the profile fell back to the config values in the log. It did not affect the result.
+  - `https://example.com` appears in the links because `site.url` is still the placeholder. With the real domain in `doctor.config.ts` the shared URLs follow.
+  - `git status` had untracked skill folders and a changed `skills-lock.json` from the start; they are not in the commit.

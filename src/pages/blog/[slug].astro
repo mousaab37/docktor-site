@@ -1,5 +1,6 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
+import ShareButtons from "@/components/public/ShareButtons.astro";
 import WhatsAppButton from "@/components/public/WhatsAppButton.astro";
 import { doctorConfig } from "@/config";
 import { getActiveClinicsWithHours, getLatestArticles, getProfile, getPublishedArticleBySlug, getSiteSections } from "@/lib/data";
@@ -71,6 +72,8 @@ const graph = [
         </div>
       </div>
 
+      <ShareButtons url={url} title={article.title} summary={article.excerpt} compact />
+
       {article.excerpt && (
         <aside class="summary-box" aria-labelledby="summary-h">
           <h2 id="summary-h">الخلاصة</h2>
@@ -79,6 +82,7 @@ const graph = [
       )}
 
       <div class="prose-ar" set:html={html}></div>
+      <ShareButtons url={url} title={article.title} summary={article.excerpt} />
       <div class="article-end">
         <WhatsAppButton />
         {showClinics && <a class="btn btn-ghost" href="/#clinics"><span class="roll"><span data-t="مواعيد العيادات وأماكنها">مواعيد العيادات وأماكنها</span></span></a>}

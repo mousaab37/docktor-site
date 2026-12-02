@@ -1,0 +1,104 @@
+---
+import SocialIcon from "./SocialIcon.astro";
+
+interface Props {
+  /** The absolute canonical URL of the article. */
+  url: string;
+  title: string;
+  summary?: string | null;
+  /** Only the icons (no heading and no box): the small row under the author box. */
+  compact?: boolean;
+}
+
+const { url, title, summary, compact = false } = Astro.props;
+const e = encodeURIComponent;
+// Plain links only: no third-party share scripts and no tracking pixels.
+const links = [
+  { key: "whatsapp", label: "واتساب", href: `https://wa.me/?text=${e(`${title} ${url}`)}` },
+  { key: "facebook", label: "فيسبوك", href: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}` },
+  { key: "x", label: "إكس", href: `https://twitter.com/intent/tweet?text=${e(title)}&url=${e(url)}` },
+  { key: "telegram", label: "تلغرام", href: `https://t.me/share/url?url=${e(url)}&text=${e(title)}` },
+  { key: "linkedin", label: "لينكدإن", href: `https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}` },
+  { key: "email", label: "البريد", href: `mailto:?subject=${e(title)}&body=${e(summary || title)}%0A%0A${e(url)}`, external: false },
+];
+---
+<div class:list={["share", compact ? "share-compact" : "share-box"]} data-share data-url={url} data-title={title} data-summary={summary ?? ""}>
+  {!compact && <h2 class="share-h">شارك المقال</h2>}
+  <ul class="social-links share-links" aria-label="مشاركة المقال">
+    {links.map((l) => (
+      <li>
+        <a
+          href={l.href}
+          aria-label={`مشاركة عبر ${l.label}`}
+          title={l.label}
+          {...(l.external === false ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+        ><SocialIcon platform={l.key} /></a>
+      </li>
+    ))}
+    <li data-share-copy-item hidden>
+      <button type="button" aria-label="نسخ الرابط" title="نسخ الرابط" data-share-copy><SocialIcon platform="link" /></button>
+    </li>
+    <li data-share-native-item hidden>
+      <button type="button" aria-label="مشاركة…" title="مشاركة…" data-share-native><SocialIcon platform="share" /></button>
+    </li>
+  </ul>
+  <p class="share-toast" role="status" aria-live="polite" data-share-toast></p>
+  <input class="sr-only" type="text" tabindex="-1" aria-hidden="true" readonly value={url} data-share-fallback />
+</div>
+
+<script>
+  // Copy and native share need JavaScript, so they stay hidden without it. The link buttons work without it.
+  document.querySelectorAll<HTMLElement>("[data-share]").forEach((box) => {
+    const url = box.dataset.url ?? "";
+    const title = box.dataset.title ?? "";
+    const summary = box.dataset.summary || undefined;
+    const toast = box.querySelector<HTMLElement>("[data-share-toast]");
+    let timer = 0;
+    const say = (text: string) => {
+      if (!toast) return;
+      toast.textContent = text;
+      toast.classList.add("show");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        toast.classList.remove("show");
+        toast.textContent = "";
+      }, 2000);
+    };
+
+    const copyItem = box.querySelector<HTMLElement>("[data-share-copy-item]");
+    const copyBtn = box.querySelector<HTMLButtonElement>("[data-share-copy]");
+    const fallback = box.querySelector<HTMLInputElement>("[data-share-fallback]");
+    if (copyItem && copyBtn) {
+      copyItem.hidden = false;
+      copyBtn.addEventListener("click", async () => {
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(url);
+          ok = true;
+        } catch {
+          // No clipboard permission or an insecure page: select a hidden input and copy from it.
+          if (fallback) {
+            fallback.select();
+            try {
+              ok = document.execCommand("copy");
+            } catch {
+              ok = false;
+            }
+            fallback.blur();
+          }
+        }
+        say(ok ? "تم نسخ الرابط ✓" : "تعذّر النسخ، انسخ الرابط من شريط العنوان");
+      });
+    }
+
+    const nativeItem = box.querySelector<HTMLElement>("[data-share-native-item]");
+    const nativeBtn = box.querySelector<HTMLButtonElement>("[data-share-native]");
+    if (nativeItem && nativeBtn && typeof navigator.share === "function") {
+      nativeItem.hidden = false;
+      nativeBtn.addEventListener("click", () => {
+        // A cancelled share sheet rejects the promise: that is not an error.
+        navigator.share({ title, text: summary, url }).catch(() => {});
+      });
+    }
+  });
+</script>
